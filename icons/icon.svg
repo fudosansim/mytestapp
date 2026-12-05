@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#257de0"/>
+  <circle cx="420" cy="92" r="120" fill="#3f93ee"/>
+  <circle cx="70" cy="470" r="110" fill="#1f6fcc"/>
+  <!-- 上昇する棒グラフ -->
+  <rect x="96" y="316" width="64" height="104" rx="18" fill="#f47230"/>
+  <rect x="176" y="268" width="64" height="152" rx="18" fill="#ee7fac"/>
+  <rect x="256" y="212" width="64" height="208" rx="18" fill="#00b894"/>
+  <!-- コイン -->
+  <g transform="translate(340 196)">
+    <circle r="104" fill="#c98500"/>
+    <circle r="96" cy="-8" fill="#ffc83d"/>
+    <circle r="72" cy="-8" fill="none" stroke="#ffe08a" stroke-width="10"/>
+    <path d="M-34 -58 L0 -14 L34 -58 M0 -14 V42 M-30 0 H30 M-30 22 H30" fill="none" stroke="#1d3b6e" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- きらり -->
+  <path d="M150 150 l10 -26 l10 26 l26 10 l-26 10 l-10 26 l-10 -26 l-26 -10 z" fill="#fff"/>
+  <path d="M432 340 l6 -16 l6 16 l16 6 l-16 6 l-6 16 l-6 -16 l-16 -6 z" fill="#fff" opacity=".9"/>
+</svg>
