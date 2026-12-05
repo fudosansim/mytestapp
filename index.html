@@ -4,141 +4,204 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>家計キャッシュフロー・プランナー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="app-header">
-  <div>
-    <h1>家計キャッシュフロー・プランナー</h1>
-    <p class="sub">収入・支出・投資から将来の資産推移を見える化し、欲しいものがいつ買えるかを試算します</p>
+<header class="hero">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">¥</span>
+    <div>
+      <h1>家計キャッシュフロー・プランナー</h1>
+      <p class="sub">将来のお金の流れを見える化して、欲しいものが「いつ買えるか」をチェック</p>
+    </div>
   </div>
-  <div class="header-actions">
-    <button type="button" id="btn-export" class="ghost">JSON書き出し</button>
-    <label class="ghost file-btn">JSON読み込み<input type="file" id="file-import" accept="application/json" hidden></label>
-    <button type="button" id="btn-reset" class="ghost">サンプルに戻す</button>
+  <div class="hero-actions">
+    <button type="button" id="btn-export">保存データを書き出す</button>
+    <label>データを読み込む<input type="file" id="file-import" accept="application/json" hidden></label>
+    <button type="button" id="btn-reset">サンプルに戻す</button>
   </div>
 </header>
 
 <main class="layout">
-  <!-- ===== 入力パネル ===== -->
-  <aside class="inputs">
-    <details open class="panel">
-      <summary>基本設定</summary>
-      <div class="grid2">
-        <label>開始月<input type="month" data-bind="settings.startYM"></label>
-        <label>試算期間（年）<input type="number" min="1" max="50" step="1" data-bind="settings.years"></label>
-        <label>現在の預金残高（円）<input type="number" step="10000" data-bind="settings.cash"></label>
-        <label>貯蓄の下限（円）<input type="number" step="10000" min="0" data-bind="settings.floor"></label>
-        <label>昇給率（年 %）<input type="number" step="0.1" data-bind="settings.salaryGrowth"></label>
-        <label>物価上昇率（年 %）<input type="number" step="0.1" data-bind="settings.inflation"></label>
-      </div>
-      <label class="check"><input type="checkbox" data-bind="settings.floorIncludesInvest"> 下限の判定に投資資産も含める</label>
-      <p class="hint">貯蓄の下限：この金額を下回らない範囲でのみ購入を計画します（生活防衛資金など）。</p>
-    </details>
+  <!-- ===== 入力 ===== -->
+  <aside class="inputs" aria-label="入力">
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="basic" class="c-yellow on"><span class="ic">基</span>基本設定</button>
+      <button type="button" role="tab" data-tab="income" class="c-blue"><span class="ic">収</span>収入</button>
+      <button type="button" role="tab" data-tab="expense" class="c-orange"><span class="ic">支</span>支出</button>
+      <button type="button" role="tab" data-tab="invest" class="c-aqua"><span class="ic">投</span>投資</button>
+    </nav>
+    <div class="tab-body">
+      <!-- 基本設定 -->
+      <section class="tab-panel c-yellow" data-panel="basic">
+        <h3>期間とあなたのこと</h3>
+        <div class="grid2">
+          <label class="field">開始月<input type="month" data-bind="settings.startYM"></label>
+          <label class="field">試算期間<div class="money pct"><input type="number" min="1" max="50" step="1" data-bind="settings.years"><span class="unit">年</span></div></label>
+          <label class="field">現在の年齢（任意）<div class="money pct"><input type="number" min="0" max="120" step="1" data-bind="settings.age" placeholder="—"><span class="unit">歳</span></div></label>
+          <label class="field">現在の預金残高<div class="money"><input type="number" step="1" data-bind="settings.cash" data-man><span class="unit">万円</span></div></label>
+        </div>
 
-    <details open class="panel">
-      <summary>収入 <span class="sum" id="sum-income"></span></summary>
-      <div class="grid2">
-        <label>毎月の手取り給与（円）<input type="number" step="1000" data-bind="salary"></label>
-        <label>ボーナス手取り（1回・円）<input type="number" step="10000" data-bind="bonus.amount"></label>
-      </div>
-      <div class="month-picker" id="bonus-months" aria-label="ボーナス支給月"></div>
-      <h3>その他の収入</h3>
-      <div class="list" id="list-incomes"></div>
-      <button type="button" class="add" data-add="incomes">＋ 収入を追加</button>
-    </details>
+        <h3>貯蓄の下限（生活防衛資金）</h3>
+        <div class="seg" role="group" aria-label="下限の決め方">
+          <button type="button" data-floormode="amount">金額で決める</button>
+          <button type="button" data-floormode="months">生活費の◯ヶ月分</button>
+        </div>
+        <div class="grid2" style="margin-top:10px">
+          <label class="field" id="floor-amount">下限額<div class="money"><input type="number" step="10" min="0" data-bind="settings.floor" data-man><span class="unit">万円</span></div></label>
+          <label class="field" id="floor-months">生活費の<div class="money pct"><input type="number" step="1" min="0" data-bind="settings.floorMonths"><span class="unit">ヶ月</span></div></label>
+          <div class="field">現在の下限額<div class="subtotal" style="margin:0"><span></span><b id="floor-value"></b></div></div>
+        </div>
+        <label class="check"><span class="switch"><input type="checkbox" data-bind="settings.floorIncludesInvest"><span class="knob"></span></span>下限の判定に投資資産も含める</label>
+        <p class="hint">この金額を下回らない範囲でだけ、欲しいものの購入を計画します。</p>
 
-    <details open class="panel">
-      <summary>固定支出 <span class="sum" id="sum-fixed"></span></summary>
-      <div class="list" id="list-fixed"></div>
-      <button type="button" class="add" data-add="fixed">＋ 固定支出を追加</button>
-    </details>
+        <h3>目標と前提</h3>
+        <div class="grid2">
+          <label class="field">目標の総資産（任意）<div class="money"><input type="number" step="100" min="0" data-bind="settings.goal" data-man><span class="unit">万円</span></div></label>
+          <label class="field">昇給率（年）<div class="money pct"><input type="number" step="0.1" data-bind="settings.salaryGrowth"><span class="unit">%</span></div></label>
+          <label class="field">物価上昇率（年）<div class="money pct"><input type="number" step="0.1" data-bind="settings.inflation"><span class="unit">%</span></div></label>
+        </div>
+        <p class="hint">昇給率は給与・ボーナスに、物価上昇率は毎月・毎年の支出に1年ごとに反映します。</p>
+      </section>
 
-    <details open class="panel">
-      <summary>変動支出 <span class="sum" id="sum-variable"></span></summary>
-      <div class="list" id="list-variable"></div>
-      <button type="button" class="add" data-add="variable">＋ 変動支出を追加</button>
-    </details>
+      <!-- 収入 -->
+      <section class="tab-panel c-blue" data-panel="income" hidden>
+        <h3>給与とボーナス（手取り）</h3>
+        <div class="grid2">
+          <label class="field">毎月の手取り給与<div class="money"><input type="number" step="0.5" data-bind="salary" data-man><span class="unit">万円</span></div></label>
+          <label class="field">ボーナス（1回あたり）<div class="money"><input type="number" step="1" data-bind="bonus.amount" data-man><span class="unit">万円</span></div></label>
+        </div>
+        <div class="month-picker" id="bonus-months"></div>
 
-    <details open class="panel">
-      <summary>投資</summary>
-      <div class="grid2">
-        <label>現在の投資残高（円）<input type="number" step="10000" data-bind="invest.balance"></label>
-        <label>毎月の積立額（円）<input type="number" step="1000" data-bind="invest.monthly"></label>
-        <label>想定年利（%）<input type="number" step="0.1" data-bind="invest.rate"></label>
-        <label>ボーナス月の追加投資（円）<input type="number" step="10000" data-bind="invest.bonusExtra"></label>
-      </div>
-      <p class="hint">年利は月複利で計算します（月利 = (1+年利)^(1/12) − 1）。積立は預金から差し引かれます。</p>
-    </details>
+        <h3>手取りの変更予定</h3>
+        <p class="hint">転職・昇格・育休・時短勤務などで手取りが変わる月を登録できます。</p>
+        <div class="list" id="list-salaryChanges"></div>
+        <button type="button" class="add" data-add="salaryChanges">＋ 変更予定を追加</button>
+
+        <h3>その他の収入</h3>
+        <div class="chips" data-presets="incomes"></div>
+        <div class="list" id="list-incomes"></div>
+        <button type="button" class="add" data-add="incomes">＋ 収入を追加</button>
+        <div class="subtotal"><span>収入の月平均（ボーナス込み）</span><b id="sum-income"></b></div>
+      </section>
+
+      <!-- 支出 -->
+      <section class="tab-panel c-orange" data-panel="expense" hidden>
+        <h3><span class="ic c-orange" style="width:22px;height:22px;font-size:11px">固</span>固定支出</h3>
+        <div class="chips c-orange" data-presets="fixed"></div>
+        <div class="list c-orange" id="list-fixed"></div>
+        <button type="button" class="add c-orange" data-add="fixed">＋ 固定支出を追加</button>
+        <div class="subtotal c-orange"><span>固定支出の月平均</span><b id="sum-fixed"></b></div>
+
+        <h3><span class="ic c-pink" style="width:22px;height:22px;font-size:11px">変</span>変動支出</h3>
+        <div class="chips c-pink" data-presets="variable"></div>
+        <div class="list c-pink" id="list-variable"></div>
+        <button type="button" class="add c-pink" data-add="variable">＋ 変動支出を追加</button>
+        <div class="subtotal c-pink"><span>変動支出の月平均</span><b id="sum-variable"></b></div>
+        <p class="hint">「毎年」は指定した月に1回、「1回のみ」は指定した月だけ発生します。車検・税金・帰省などの年払いも忘れずに。</p>
+      </section>
+
+      <!-- 投資 -->
+      <section class="tab-panel c-aqua" data-panel="invest" hidden>
+        <h3>投資（NISA・iDeCo・積立など）</h3>
+        <div class="grid2">
+          <label class="field">現在の投資残高<div class="money"><input type="number" step="1" data-bind="invest.balance" data-man><span class="unit">万円</span></div></label>
+          <label class="field">毎月の積立額<div class="money"><input type="number" step="0.5" data-bind="invest.monthly" data-man><span class="unit">万円</span></div></label>
+          <label class="field">ボーナス月の追加投資<div class="money"><input type="number" step="1" data-bind="invest.bonusExtra" data-man><span class="unit">万円</span></div></label>
+          <label class="field">想定年利<div class="money pct"><input type="number" step="0.1" data-bind="invest.rate"><span class="unit">%</span></div></label>
+          <label class="field">積立の終了月（任意）<input type="month" data-bind="invest.endYM"></label>
+        </div>
+        <p class="hint">年利は月複利で計算します。積立額は預金から差し引かれ、投資残高に移ります。終了月以降は積立せず、運用だけ続けます。</p>
+      </section>
+    </div>
   </aside>
 
-  <!-- ===== 結果パネル ===== -->
+  <!-- ===== 結果 ===== -->
   <section class="results">
     <div class="kpis" id="kpis"></div>
     <div id="alerts"></div>
 
-    <section class="card">
+    <section class="card c-yellow">
       <div class="card-head">
-        <h2>資産推移</h2>
+        <h2><span class="ic">も</span>もしも調整</h2>
+        <button type="button" class="linkish" id="btn-adjust-reset">変動費の調整を0%に戻す</button>
+      </div>
+      <p class="hint">スライダーを動かすと、グラフや購入時期がすぐに変わります。</p>
+      <div class="sliders">
+        <div class="slider c-pink"><div class="top">変動費を調整 <b id="sv-variable"></b></div><input type="range" min="-50" max="50" step="5" data-bind="adjust.variablePct" aria-label="変動費の調整（%）"></div>
+        <div class="slider c-aqua"><div class="top">毎月の積立額 <b id="sv-monthly"></b></div><input type="range" min="0" max="30" step="0.5" data-bind="invest.monthly" data-man aria-label="毎月の積立額（万円）"></div>
+        <div class="slider c-aqua"><div class="top">想定年利 <b id="sv-rate"></b></div><input type="range" min="0" max="10" step="0.5" data-bind="invest.rate" aria-label="想定年利（%）"></div>
+        <div class="slider c-yellow" id="slider-floor"><div class="top">貯蓄の下限 <b id="sv-floor"></b></div><input type="range" min="0" max="1000" step="10" data-bind="settings.floor" data-man aria-label="貯蓄の下限（万円）"></div>
+      </div>
+    </section>
+
+    <section class="card c-blue">
+      <div class="card-head">
+        <h2><span class="ic">資</span>資産のうつりかわり</h2>
         <div class="controls">
           <div class="seg" role="group" aria-label="表示単位">
-            <button type="button" data-unit="month" class="on">月</button>
-            <button type="button" data-unit="year">年</button>
+            <button type="button" data-unit="month" class="on">月ごと</button>
+            <button type="button" data-unit="year">年ごと</button>
           </div>
-          <label class="inline">表示期間
-            <select id="range">
-              <option value="2">2年</option>
-              <option value="5">5年</option>
-              <option value="10" selected>10年</option>
-              <option value="0">全期間</option>
-            </select>
-          </label>
-          <label class="inline">購入計画
-            <select id="strategy-select"></select>
-          </label>
+          <select id="range" aria-label="表示期間">
+            <option value="2">2年</option>
+            <option value="5">5年</option>
+            <option value="10" selected>10年</option>
+            <option value="0">全期間</option>
+          </select>
         </div>
       </div>
       <div class="legend" id="legend-assets"></div>
       <div class="chart" id="chart-assets"></div>
     </section>
 
-    <section class="card">
+    <section class="card c-violet">
       <div class="card-head">
-        <h2>欲しいものリスト</h2>
-        <button type="button" class="add" data-add="wishes">＋ 欲しいものを追加</button>
+        <h2><span class="ic">欲</span>欲しいものリスト</h2>
+        <button type="button" class="add c-violet" data-add="wishes" style="margin:0">＋ 欲しいものを追加</button>
       </div>
-      <p class="hint">上から順に優先度が高い扱いです（↑↓で並べ替え）。「購入可能」の月は、購入後もずっと貯蓄下限を割らない最も早い月です。</p>
+      <div class="chips c-violet" data-presets="wishes"></div>
+      <p class="hint">上ほど優先度が高くなります（▲▼で並べ替え）。購入できる月は、買ったあとも貯蓄の下限をずっと割らない、いちばん早い月です。分割払いにすると、毎月の支払いで計算します。</p>
       <div class="wishes" id="list-wishes"></div>
     </section>
 
-    <section class="card">
+    <section class="card c-blue">
       <div class="card-head">
-        <h2>購入時期の比較</h2>
+        <h2><span class="ic">比</span>購入時期をくらべる</h2>
       </div>
-      <p class="hint">同じ欲しいものリストを、買う順番の考え方ごとに試算して比較します。列見出しをクリックするとグラフと表に反映されます。</p>
+      <p class="hint">同じリストを、買う順番の考え方ごとに試算しています。気になる計画のボタンを押すと、グラフ・リスト・表に反映されます。</p>
       <div class="table-wrap" id="compare"></div>
-      <h3 class="mt">購入タイムライン（<span id="timeline-strategy"></span>）</h3>
+      <h3>購入タイムライン（<span id="timeline-strategy"></span>）</h3>
+      <div class="legend"><span><i class="sq" style="background:color-mix(in srgb, var(--blue) 25%, transparent)"></i>買いたい期間（この月以降〜希望期限）</span><span><i class="sq" style="background:var(--blue);border-radius:50%"></i>購入月</span><span><i class="sq" style="background:var(--bad);border-radius:50%"></i>期限遅れ・下限割れ</span></div>
       <div class="timeline" id="timeline"></div>
     </section>
 
-    <section class="card">
-      <div class="card-head">
-        <h2>年間の収入と支出</h2>
-      </div>
-      <div class="legend" id="legend-annual"></div>
-      <div class="chart" id="chart-annual"></div>
-    </section>
+    <div class="two">
+      <section class="card c-orange">
+        <div class="card-head"><h2><span class="ic">年</span>年間の収入と支出</h2></div>
+        <div class="legend" id="legend-annual"></div>
+        <div class="chart" id="chart-annual"></div>
+      </section>
+      <section class="card c-pink">
+        <div class="card-head"><h2><span class="ic">内</span>手取りの使いみち（月平均）</h2></div>
+        <div id="breakdown"></div>
+      </section>
+    </div>
 
-    <section class="card">
+    <section class="card c-green">
       <div class="card-head">
-        <h2>キャッシュフロー表</h2>
+        <h2><span class="ic">表</span>キャッシュフロー表</h2>
         <div class="seg" role="group" aria-label="表の単位">
-          <button type="button" data-tunit="month">月</button>
-          <button type="button" data-tunit="year" class="on">年</button>
+          <button type="button" data-tunit="month">月ごと</button>
+          <button type="button" data-tunit="year" class="on">年ごと</button>
         </div>
       </div>
       <div class="table-wrap tall" id="cf-table"></div>
     </section>
+    <p class="note">入力内容はこのブラウザに自動保存されます。金額はすべて手取り・万円単位です。</p>
   </section>
 </main>
 
