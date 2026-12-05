@@ -570,6 +570,15 @@ function showTip(html, ev) {
 }
 function hideTip() { tooltip.hidden = true; }
 
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 3000);
+}
+
 function lineChart(box, cfg) {
   box.innerHTML = '';
   const W = Math.max(box.clientWidth || 800, 320), H = W < 560 ? 260 : 340;
@@ -832,16 +841,29 @@ function init() {
     update();
   };
 
-  $('#btn-reset').onclick = () => {
-    if (!confirm('入力内容をサンプルデータに戻します。よろしいですか？')) return;
+  // 確認ダイアログが使えない環境もあるため、2回押しで確定
+  let resetArmed = null;
+  $('#btn-reset').onclick = (e) => {
+    const b = e.currentTarget;
+    if (!resetArmed) {
+      b.textContent = 'もう一度押すとリセット';
+      resetArmed = setTimeout(() => { resetArmed = null; b.textContent = 'サンプルに戻す'; }, 3000);
+      return;
+    }
+    clearTimeout(resetArmed); resetArmed = null; b.textContent = 'サンプルに戻す';
     state = sampleState();
     renderAllInputs(); update();
+    toast('サンプルデータに戻しました');
   };
-  $('#btn-export').onclick = () => {
-    const blob = new Blob([JSON.stringify(state, (k, v) => (k.startsWith('_') ? undefined : v), 2)], { type: 'application/json' });
-    const a = el('a', { href: URL.createObjectURL(blob), download: `kakeibo-cashflow-${new Date().toISOString().slice(0, 10)}.json` });
+  $('#btn-export').onclick = async () => {
+    const json = JSON.stringify(state, (k, v) => (k.startsWith('_') ? undefined : v), 2);
+    const d = new Date();
+    const blob = new Blob([json], { type: 'application/json' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: `kakeibo-cashflow-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json` });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    try { await navigator.clipboard.writeText(json); toast('JSONを書き出しました（クリップボードにもコピー済み）'); }
+    catch (_) { toast('JSONを書き出しました'); }
   };
   $('#file-import').onchange = async (e) => {
     const f = e.target.files[0];
@@ -849,8 +871,9 @@ function init() {
     try {
       state = normalize(JSON.parse(await f.text()));
       renderAllInputs(); update();
+      toast('JSONを読み込みました');
     } catch (err) {
-      alert('JSONを読み込めませんでした: ' + err.message);
+      toast('JSONを読み込めませんでした: ' + err.message);
     }
     e.target.value = '';
   };

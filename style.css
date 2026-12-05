@@ -181,3 +181,5 @@ tr.total td { font-weight: 600; }
 .timeline svg { display: block; width: 100%; height: auto; }
 .timeline text { fill: var(--text-2); font-size: 11px; }
 .timeline .name { fill: var(--text); font-size: 12px; }
+
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; background: var(--text); color: var(--surface); padding: 10px 16px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
